@@ -1,0 +1,59 @@
+// 02_dax_measures.dax  |  Create in a table named "_Measures" (Enter Data > blank table).
+// Source table: FlightDetail (from vw_flight_detail). Every delay KPI uses completed flights only.
+
+// ===== Volume =====
+Total Flights      = COUNTROWS ( FlightDetail )
+Completed Flights  = CALCULATE ( COUNTROWS ( FlightDetail ), FlightDetail[IS_COMPLETED] = 1 )
+Cancelled Flights  = CALCULATE ( COUNTROWS ( FlightDetail ), FlightDetail[CANCELLED] = 1 )
+Diverted Flights   = CALCULATE ( COUNTROWS ( FlightDetail ), FlightDetail[DIVERTED] = 1 )
+
+// ===== Core KPIs =====
+Cancellation Rate %  = DIVIDE ( [Cancelled Flights], [Total Flights] )
+Diversion Rate %     = DIVIDE ( [Diverted Flights],  [Total Flights] )
+Avg Arrival Delay    = CALCULATE ( AVERAGE ( FlightDetail[ARRIVAL_DELAY] ),   FlightDetail[IS_COMPLETED] = 1 )
+Avg Departure Delay  = CALCULATE ( AVERAGE ( FlightDetail[DEPARTURE_DELAY] ), FlightDetail[IS_COMPLETED] = 1 )
+Avg Delay (Delayed Flights Only) =
+    CALCULATE ( AVERAGE ( FlightDetail[ARRIVAL_DELAY] ), FlightDetail[IS_ARR_DELAYED_15] = 1 )
+Delay Rate % (>=15 min) =
+    DIVIDE ( CALCULATE ( COUNTROWS ( FlightDetail ), FlightDetail[IS_ARR_DELAYED_15] = 1 ), [Completed Flights] )
+On-Time % = 1 - [Delay Rate % (>=15 min)]
+Total Arrival Delay Minutes =
+    CALCULATE ( SUM ( FlightDetail[ARRIVAL_DELAY] ), FlightDetail[IS_COMPLETED] = 1 )
+
+// ===== Delay causes (delayed flights only) =====
+Cause Minutes Total =
+    SUM ( FlightDetail[AIR_SYSTEM_DELAY] ) + SUM ( FlightDetail[SECURITY_DELAY] ) + SUM ( FlightDetail[AIRLINE_DELAY] )
+  + SUM ( FlightDetail[LATE_AIRCRAFT_DELAY] ) + SUM ( FlightDetail[WEATHER_DELAY] )
+Late Aircraft Share % = DIVIDE ( SUM ( FlightDetail[LATE_AIRCRAFT_DELAY] ), [Cause Minutes Total] )
+Weather Share %       = DIVIDE ( SUM ( FlightDetail[WEATHER_DELAY] ),       [Cause Minutes Total] )
+// (add Airline / Air System / Security the same way, or unpivot the 5 cause columns in Power Query for one chart)
+
+// ===== Time intelligence on a month basis =====
+Avg Arrival Delay Prev Month =
+    VAR m = MAX ( FlightDetail[MONTH_NUM] )
+    RETURN CALCULATE ( [Avg Arrival Delay], REMOVEFILTERS ( FlightDetail[MONTH_NUM], FlightDetail[MONTH_NAME] ), FlightDetail[MONTH_NUM] = m - 1 )
+MoM Change (min) = [Avg Arrival Delay] - [Avg Arrival Delay Prev Month]
+Avg Delay 3M Moving Avg =
+    VAR m = MAX ( FlightDetail[MONTH_NUM] )
+    RETURN CALCULATE ( [Avg Arrival Delay], REMOVEFILTERS ( FlightDetail[MONTH_NUM], FlightDetail[MONTH_NAME] ),
+                       FlightDetail[MONTH_NUM] >= m - 2, FlightDetail[MONTH_NUM] <= m )
+
+// ===== Ranking: worst routes with a minimum-volume guard =====
+Min Flights For Ranking = 200
+Route Avg Delay (Ranked) =
+    IF ( [Completed Flights] >= [Min Flights For Ranking], [Avg Arrival Delay] )
+Route Worst Rank =
+    IF ( NOT ISBLANK ( [Route Avg Delay (Ranked)] ),
+         RANKX ( FILTER ( ALL ( FlightDetail[ROUTE] ), NOT ISBLANK ( [Route Avg Delay (Ranked)] ) ),
+                 [Route Avg Delay (Ranked)], , DESC, DENSE ) )
+// Visual-level filter on the Top-5 route chart: Route Worst Rank <= 5
+
+// ===== Airline ranking =====
+Airline Rank (Best = 1) =
+    RANKX ( ALL ( FlightDetail[AIRLINE_NAME] ), [Avg Arrival Delay], , ASC, DENSE )
+
+// ===== Conditional-format helper =====
+Delay vs Network =
+    [Avg Arrival Delay] - CALCULATE ( [Avg Arrival Delay], ALL ( FlightDetail ) )
+Delay Colour =
+    SWITCH ( TRUE (), [Delay vs Network] > 1, "#C0392B", [Delay vs Network] < -1, "#1E8449", "#7F8C8D" )

@@ -1,0 +1,8 @@
+{
+  "name": "Airline Ops",
+  "dataColors": ["#1F4E79", "#2E86C1", "#C0392B", "#7F8C8D", "#F39C12", "#1E8449", "#8E44AD", "#16A085"],
+  "background": "#FFFFFF", "foreground": "#1B2631", "tableAccent": "#1F4E79",
+  "textClasses": { "title": { "fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#1F4E79" },
+                   "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 26, "color": "#1F4E79" },
+                   "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#566573" } }
+}

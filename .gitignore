@@ -1,0 +1,8 @@
+data/raw/flights.csv
+data/clean/fact_flight.csv
+__pycache__/
+*.pyc
+*.log
+*.bad
+data/clean/flight_detail.csv
+data/raw/

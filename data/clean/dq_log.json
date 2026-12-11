@@ -1,0 +1,21 @@
+{
+  "raw_rows": 250750,
+  "reject_DUPLICATE_ROW": 750,
+  "reject_MISSING_KEY": 125,
+  "reject_ORIGIN_EQUALS_DESTINATION": 75,
+  "reject_INVALID_DATE": 0,
+  "times_2400_normalised": 125,
+  "cancelled_rows": 3521,
+  "cancelled_with_times_cleared": 0,
+  "arrival_delay_recovered_from_clock": 249,
+  "reject_MISSING_ARRIVAL_DELAY_UNRECOVERABLE": 0,
+  "reject_DELAY_OUT_OF_RANGE": 50,
+  "reject_DELAY_CLOCK_CONFLICT": 599,
+  "late_flights_cause_sum_mismatch": 0,
+  "clean_rows": 249151,
+  "orphan_airline_codes": [],
+  "orphan_airport_codes": [],
+  "total_rejected": 1599,
+  "reject_pct": 0.638,
+  "row_reconciliation_ok": true
+}
